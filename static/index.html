@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Word Hunt Solver</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: #0f0f0f;
+      color: #e8e8e8;
+      font-family: 'Georgia', serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 3rem 1rem;
+    }
+
+    h1 {
+      font-size: 2rem;
+      font-weight: normal;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: #c8b89a;
+      margin-bottom: 0.4rem;
+    }
+
+    .subtitle {
+      font-size: 0.85rem;
+      color: #666;
+      letter-spacing: 0.08em;
+      margin-bottom: 2.5rem;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 1.75rem;
+      width: 100%;
+      max-width: 440px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      background: #1a1a1a;
+      border: 1px solid #333;
+      border-radius: 4px;
+      color: #e8e8e8;
+      font-family: 'Courier New', monospace;
+      font-size: 1rem;
+      letter-spacing: 0.12em;
+      padding: 0.6rem 0.9rem;
+      text-transform: uppercase;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input[type="text"]:focus { border-color: #c8b89a; }
+
+    button {
+      background: transparent;
+      border: 1px solid #c8b89a;
+      border-radius: 4px;
+      color: #c8b89a;
+      cursor: pointer;
+      font-size: 0.8rem;
+      letter-spacing: 0.12em;
+      padding: 0.6rem 1.1rem;
+      text-transform: uppercase;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    button:hover { background: #c8b89a; color: #0f0f0f; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      width: 100%;
+      max-width: 260px;
+      margin-bottom: 2.5rem;
+    }
+
+    .cell {
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Courier New', monospace;
+      font-size: 1.2rem;
+      border: 1px solid #2a2a2a;
+      border-radius: 4px;
+      background: #161616;
+      color: #555;
+      transition: color 0.15s, border-color 0.15s;
+    }
+
+    .cell.filled { color: #e8e8e8; border-color: #3a3a3a; }
+
+    .status {
+      font-size: 0.8rem;
+      letter-spacing: 0.08em;
+      color: #666;
+      margin-bottom: 1.25rem;
+      min-height: 1.2em;
+    }
+
+    .status.error { color: #b05a5a; }
+
+    .word-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      max-width: 520px;
+      justify-content: center;
+    }
+
+    .word {
+      font-family: 'Courier New', monospace;
+      font-size: 0.78rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 5px 12px;
+      border-radius: 2px;
+      border: 1px solid;
+    }
+
+    .len-5 { color: #7aab8a; border-color: #7aab8a33; background: #7aab8a0d; }
+    .len-6 { color: #7a9abb; border-color: #7a9abb33; background: #7a9abb0d; }
+    .len-7 { color: #c8b89a; border-color: #c8b89a33; background: #c8b89a0d; }
+    .len-8 { color: #c48a6e; border-color: #c48a6e33; background: #c48a6e0d; }
+  </style>
+</head>
+<body>
+
+  <h1>Word Hunt</h1>
+  <p class="subtitle">enter 16 letters · left to right · top to bottom</p>
+
+  <div class="input-row">
+    <input id="letters" type="text" maxlength="16" placeholder="abcdefghijklmnop" autocomplete="off" />
+    <button onclick="solve()">Solve</button>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="status" id="status"></div>
+  <div class="word-list" id="words"></div>
+
+  <script>
+    const API = "https://wordhunt-api.onrender.com";
+    const input = document.getElementById("letters");
+    const gridEl = document.getElementById("grid");
+    const statusEl = document.getElementById("status");
+    const wordsEl = document.getElementById("words");
+
+    function buildGrid(val) {
+      gridEl.innerHTML = "";
+      for (let i = 0; i < 16; i++) {
+        const cell = document.createElement("div");
+        cell.className = "cell" + (val[i] ? " filled" : "");
+        cell.textContent = val[i] ? val[i].toUpperCase() : "·";
+        gridEl.appendChild(cell);
+      }
+    }
+
+    input.addEventListener("input", () => {
+      input.value = input.value.replace(/[^a-zA-Z]/g, "").toUpperCase();
+      buildGrid(input.value);
+      statusEl.className = "status";
+      statusEl.textContent = "";
+      wordsEl.innerHTML = "";
+    });
+
+    input.addEventListener("keydown", e => { if (e.key === "Enter") solve(); });
+
+    async function solve() {
+      const letters = input.value;
+      if (letters.length !== 16) {
+        statusEl.className = "status error";
+        statusEl.textContent = "Need exactly 16 letters.";
+        return;
+      }
+
+      statusEl.className = "status";
+      statusEl.textContent = "Searching...";
+      wordsEl.innerHTML = "";
+
+      try {
+        const res = await fetch(`${API}/solve?letters=${letters.toLowerCase()}`);
+        const data = await res.json();
+
+        if (data.error) {
+          statusEl.className = "status error";
+          statusEl.textContent = data.error;
+          return;
+        }
+
+        const found = data.words;
+        statusEl.textContent = `${found.length} word${found.length !== 1 ? "s" : ""} found`;
+
+        found.forEach(word => {
+          const el = document.createElement("span");
+          const len = Math.min(word.length, 8);
+          el.className = `word len-${len}`;
+          el.textContent = word;
+          wordsEl.appendChild(el);
+        });
+
+      } catch {
+        statusEl.className = "status error";
+        statusEl.textContent = "Could not reach the API — your Render service may be spinning up, try again in a moment.";
+      }
+    }
+
+    buildGrid("");
+  </script>
+</body>
+</html>

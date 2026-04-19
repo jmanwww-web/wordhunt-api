@@ -1,7 +1,10 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 
 app = FastAPI()
+app.mount("/static", StaticFiles(directory="static"), name="static")
 
 app.add_middleware(
     CORSMiddleware,
@@ -10,6 +13,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 #allows app to talk to frontend when relevant
+
+@app.get("/")
+def root():
+    return FileResponse("static/index.html")
 
 class TrieNode:
     __slots__ = ('children', 'is_word')
