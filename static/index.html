@@ -1,11 +1,16 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Word Hunt Solver</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
     body {
       min-height: 100vh;
@@ -58,7 +63,9 @@
       transition: border-color 0.2s;
     }
 
-    input[type="text"]:focus { border-color: #c8b89a; }
+    input[type="text"]:focus {
+      border-color: #c8b89a;
+    }
 
     button {
       background: transparent;
@@ -73,7 +80,10 @@
       transition: background 0.15s, color 0.15s;
     }
 
-    button:hover { background: #c8b89a; color: #0f0f0f; }
+    button:hover {
+      background: #c8b89a;
+      color: #0f0f0f;
+    }
 
     .grid {
       display: grid;
@@ -98,7 +108,10 @@
       transition: color 0.15s, border-color 0.15s;
     }
 
-    .cell.filled { color: #e8e8e8; border-color: #3a3a3a; }
+    .cell.filled {
+      color: #e8e8e8;
+      border-color: #3a3a3a;
+    }
 
     .status {
       font-size: 0.8rem;
@@ -108,7 +121,9 @@
       min-height: 1.2em;
     }
 
-    .status.error { color: #b05a5a; }
+    .status.error {
+      color: #b05a5a;
+    }
 
     .word-list {
       display: flex;
@@ -128,12 +143,32 @@
       border: 1px solid;
     }
 
-    .len-5 { color: #7aab8a; border-color: #7aab8a33; background: #7aab8a0d; }
-    .len-6 { color: #7a9abb; border-color: #7a9abb33; background: #7a9abb0d; }
-    .len-7 { color: #c8b89a; border-color: #c8b89a33; background: #c8b89a0d; }
-    .len-8 { color: #c48a6e; border-color: #c48a6e33; background: #c48a6e0d; }
+    .len-5 {
+      color: #7aab8a;
+      border-color: #7aab8a33;
+      background: #7aab8a0d;
+    }
+
+    .len-6 {
+      color: #7a9abb;
+      border-color: #7a9abb33;
+      background: #7a9abb0d;
+    }
+
+    .len-7 {
+      color: #c8b89a;
+      border-color: #c8b89a33;
+      background: #c8b89a0d;
+    }
+
+    .len-8 {
+      color: #c48a6e;
+      border-color: #c48a6e33;
+      background: #c48a6e0d;
+    }
   </style>
 </head>
+
 <body>
 
   <h1>Word Hunt</h1>
@@ -164,6 +199,31 @@
         cell.textContent = val[i] ? val[i].toUpperCase() : "·";
         gridEl.appendChild(cell);
       }
+    }
+
+    function highlightPath(path) {
+      const cells = gridEl.querySelectorAll(".cell");
+      clearHighlight();
+      path.forEach((pos, i) => {
+        const idx = pos[0] * 4 + pos[1];
+        const cell = cells[idx];
+        if (i === 0) {
+          cell.style.background = "#c8b89a";
+          cell.style.color = "#0f0f0f";
+        } else {
+          cell.style.background = "#2a2a2a";
+          cell.style.color = "#c8b89a";
+          cell.style.borderColor = "#c8b89a55";
+        }
+      });
+    }
+
+    function clearHighlight() {
+      gridEl.querySelectorAll(".cell").forEach(cell => {
+        cell.style.background = "";
+        cell.style.color = "";
+        cell.style.borderColor = "";
+      });
     }
 
     input.addEventListener("input", () => {
@@ -201,11 +261,13 @@
         const found = data.words;
         statusEl.textContent = `${found.length} word${found.length !== 1 ? "s" : ""} found`;
 
-        found.forEach(word => {
+        found.forEach(entry => {
           const el = document.createElement("span");
-          const len = Math.min(word.length, 8);
+          const len = Math.min(entry.word.length, 8);
           el.className = `word len-${len}`;
-          el.textContent = word;
+          el.textContent = entry.word;
+          el.addEventListener("mouseenter", () => highlightPath(entry.path));
+          el.addEventListener("mouseleave", clearHighlight);
           wordsEl.appendChild(el);
         });
 
@@ -218,4 +280,5 @@
     buildGrid("");
   </script>
 </body>
+
 </html>

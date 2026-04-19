@@ -60,8 +60,9 @@ with open("sowpods.txt") as f:
         
         
         
-def dfs(r, c, current_word, visited, grid_list, valid_words_list):
+def dfs(r, c, current_word, visited, path, grid_list, valid_words_list):
     current_word += grid_list[r][c]
+    path = path + [(r, c)]
     visited.add((r, c))
     
     if not trie.starts_with(current_word): 
@@ -69,8 +70,9 @@ def dfs(r, c, current_word, visited, grid_list, valid_words_list):
         return 
     
     if len(current_word) >= 5 and trie.search(current_word): 
-        if current_word not in valid_words_list:
-            valid_words_list.append(current_word) 
+        entry = {"word": current_word, "path": path}
+        if not any(e["word"] == current_word for e in valid_words_list):
+            valid_words_list.append(entry)
     
     for dr in [-1, 0, 1]: 
         for dc in [-1, 0, 1]: 
@@ -78,33 +80,23 @@ def dfs(r, c, current_word, visited, grid_list, valid_words_list):
                 continue 
             nr, nc = r + dr, c + dc 
             if 0 <= nr < 4 and 0 <= nc < 4 and (nr, nc) not in visited: 
-                dfs(nr, nc, current_word, visited, grid_list, valid_words_list) 
+                dfs(nr, nc, current_word, visited, path, grid_list, valid_words_list) 
 
     visited.remove((r, c))
 
 def best_words(ltrs):
-    '''
-    Purpose: Identify the best possible words available on the word wall board
-    Parameters:
-        ltrs: String containing the letters in order they appear on the board as conventionally read (str)
-    Return: List of the highest value/length letters available on the board (list)
-    Restrictions:
-        grid size: this function being prepared only for a 4x4 grid of letters
-    '''
     ltrs = ltrs.lower()
     grid_list = [[ltrs[0], ltrs[1], ltrs[2], ltrs[3]],
                  [ltrs[4], ltrs[5], ltrs[6], ltrs[7]],
                  [ltrs[8], ltrs[9], ltrs[10], ltrs[11]],
                  [ltrs[12], ltrs[13], ltrs[14], ltrs[15]]]
     valid_words_list = []
-    current_word = ''
     
     for r, row in enumerate(grid_list):
         for c, letter in enumerate(row):
-            dfs(r, c, '', set(), grid_list, valid_words_list)
+            dfs(r, c, '', set(), [], grid_list, valid_words_list)
     
-    valid_words_list.sort(key=len, reverse=True)
-    
+    valid_words_list.sort(key=lambda x: len(x["word"]), reverse=True)
     return valid_words_list
 
 @app.get("/solve")
