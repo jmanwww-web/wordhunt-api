@@ -268,8 +268,14 @@
           el.textContent = entry.word;
           el.addEventListener("mouseenter", () => highlightPath(entry.path));
           el.addEventListener("mouseleave", clearHighlight);
+          el.addEventListener("click", (e) => {
+            e.stopPropagation();
+            highlightPath(entry.path);
+          });
           wordsEl.appendChild(el);
         });
+
+        document.addEventListener("click", clearHighlight);
 
       } catch {
         statusEl.className = "status error";
